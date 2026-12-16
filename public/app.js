@@ -14,6 +14,12 @@ function maskSignature(sig) {
   return `${sig.slice(0, 6)}...${sig.slice(-4)} (redacted)`;
 }
 
+function pulseElement(node, className = 'updated') {
+  node.classList.remove(className);
+  void node.offsetWidth;
+  node.classList.add(className);
+}
+
 function setHttpBadge(status) {
   const badge = el('apiHttpStatusBadge');
   badge.textContent = `HTTP ${status}`;
@@ -24,6 +30,7 @@ function setHttpBadge(status) {
   } else {
     badge.className = 'badge badge-warn';
   }
+  pulseElement(badge, 'updated');
 }
 
 function renderDecodedToken(decoded, label) {
@@ -34,8 +41,11 @@ function renderDecodedToken(decoded, label) {
   };
   el('activeTokenBadge').textContent = label;
   el('activeTokenBadge').className = 'badge badge-ok';
+  pulseElement(el('activeTokenBadge'), 'updated');
   el('tokenIssuerLabel').textContent = `Issuer: ${decoded.payload.iss || 'N/A'}`;
-  el('jwtInspectorOutput').textContent = JSON.stringify(safeView, null, 2);
+  const out = el('jwtInspectorOutput');
+  out.textContent = JSON.stringify(safeView, null, 2);
+  pulseElement(out, 'flash');
 }
 
 function renderProfile(user) {
@@ -170,7 +180,9 @@ async function callProtectedApi(method, endpoint, tokenOverride = undefined) {
   setHttpBadge(res.status);
   el('apiEndpointLabel').textContent = `Endpoint: ${method} ${endpoint}`;
   el('apiTimestampLabel').textContent = new Date().toISOString();
-  el('apiResponseOutput').textContent = JSON.stringify(data, null, 2);
+  const out = el('apiResponseOutput');
+  out.textContent = JSON.stringify(data, null, 2);
+  pulseElement(out, 'flash');
 }
 
 async function handleLogoutClick() {

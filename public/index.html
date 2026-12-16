@@ -7,18 +7,27 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
   <div class="container">
-    <header>
-      <div>
-        <h1>Distributed Tokens App</h1>
-        <p>Token-Based Authentication &amp; Server-Side RBAC Console (Google OIDC, GitHub OAuth, Local JWT &amp; Auth0 JWKS)</p>
+    <header class="glass-header">
+      <div class="brand-wrap">
+        <div class="brand-icon" aria-hidden="true">TK</div>
+        <div>
+          <h1>Distributed Tokens App</h1>
+          <p>Token-Based Authentication &amp; Server-Side RBAC Console (Google OIDC, GitHub OAuth, Local JWT &amp; Auth0 JWKS)</p>
+        </div>
       </div>
       <div>
         <span id="clusterHealthBadge" class="badge badge-info">Checking cluster...</span>
       </div>
     </header>
 
-    <div id="statusBanner" class="banner"></div>
+    <div id="statusBanner" class="banner" role="status"></div>
 
     <div class="grid">
       <!-- Identity Providers & Session Card -->
