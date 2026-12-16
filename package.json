@@ -1,0 +1,45 @@
+{
+  "name": "tokens-app",
+  "version": "1.0.0",
+  "description": "Distributed Nodes & Telemetry Platform with OAuth 2.0, OpenID Connect, JWT, and Auth0 Security as Code",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "auth0:deploy": "bash infra/auth0/deploy.sh",
+    "test:api": "npx newman run tests/api/security.collection.json --reporters cli,json --reporter-json-export tests/api/newman-report.json",
+    "test:e2e": "node tests/e2e/oauth-evidence.spec.js"
+  },
+  "keywords": [
+    "oauth2",
+    "openid-connect",
+    "jwt",
+    "auth0",
+    "passport",
+    "express",
+    "security-as-code",
+    "rbac"
+  ],
+  "author": "Jefferson Mejia",
+  "license": "MIT",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-oauth2-jwt-bearer": "^1.6.1",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "passport": "^0.7.0",
+    "passport-github2": "^0.1.12",
+    "passport-google-oauth20": "^2.0.0"
+  },
+  "devDependencies": {
+    "auth0-deploy-cli": "^8.11.0",
+    "newman": "^6.2.1",
+    "playwright": "^1.51.1"
+  }
+}
