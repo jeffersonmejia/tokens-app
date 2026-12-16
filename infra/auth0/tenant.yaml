@@ -1,0 +1,73 @@
+# ==============================================================================
+# Auth0 Declarative Tenant Configuration (Security as Code)
+# Deployed via `infra/auth0/deploy.sh` using `auth0-deploy-cli`
+# No secrets or real credentials are stored in this file.
+# ==============================================================================
+
+tenant:
+  friendly_name: Distributed Tokens App
+  default_directory: Username-Password-Authentication
+  enabled_locales:
+    - en
+
+clients:
+  - name: Distributed Tokens App - Web
+    description: Regular Web Application for Distributed Nodes & Telemetry OIDC/OAuth2 Authentication
+    app_type: regular_web
+    oidc_conformant: true
+    callbacks:
+      - http://localhost:3000/auth/auth0/callback
+    allowed_logout_urls:
+      - http://localhost:3000
+      - http://localhost:3000/
+    web_origins:
+      - http://localhost:3000
+    allowed_origins:
+      - http://localhost:3000
+    grant_types:
+      - authorization_code
+      - implicit
+      - refresh_token
+      - client_credentials
+      - password
+      - http://auth0.com/oauth/grant-type/password-realm
+    jwt_configuration:
+      alg: RS256
+      lifetime_in_seconds: 36000
+      secret_encoded: false
+    token_endpoint_auth_method: client_secret_post
+    is_first_party: true
+
+resourceServers:
+  - name: Distributed Nodes Protected API
+    identifier: '##AUTH0_AUDIENCE##'
+    signing_alg: RS256
+    allow_offline_access: true
+    skip_consent_for_verifiable_first_party_clients: true
+    enforce_policies: true
+    token_dialect: access_token_authz
+    token_lifetime: 86400
+    token_lifetime_for_web: 7200
+    scopes:
+      - value: read:nodes
+        description: Read distributed cluster nodes and telemetry metrics
+      - value: write:nodes
+        description: Synchronize and manage distributed cluster nodes
+      - value: read:audit
+        description: Read administrative security audit logs
+
+roles:
+  - name: Cluster Viewer
+    description: Read-only operator allowed to inspect distributed cluster nodes
+    permissions:
+      - permission_name: read:nodes
+        resource_server_identifier: '##AUTH0_AUDIENCE##'
+  - name: Cluster Admin
+    description: Privileged administrator allowed to manage nodes and inspect audit logs
+    permissions:
+      - permission_name: read:nodes
+        resource_server_identifier: '##AUTH0_AUDIENCE##'
+      - permission_name: write:nodes
+        resource_server_identifier: '##AUTH0_AUDIENCE##'
+      - permission_name: read:audit
+        resource_server_identifier: '##AUTH0_AUDIENCE##'
