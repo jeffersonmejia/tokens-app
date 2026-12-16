@@ -1,0 +1,539 @@
+{
+  "info": {
+    "name": "Distributed Tokens App - Security & Token Authentication Suite",
+    "description": "Automated Postman/Newman security test suite covering unauthenticated access (401), valid Local & Auth0 RS256 tokens (200), JWT decoding & signature validation, tampered tokens (401), expired tokens (401), insufficient RBAC permissions (403), and post-logout token revocation (401).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Public Baseline Health Check (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Distributed cluster health status is ok', () => pm.expect(json.status).to.eql('ok'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/public/health"
+      }
+    },
+    {
+      "name": "02. Protected API Without Authentication (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated request is rejected with 401', () => pm.response.to.have.status(401));",
+              "const json = pm.response.json();",
+              "pm.test('Error indicates unauthorized', () => pm.expect(json.error).to.eql('unauthorized'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/nodes"
+      }
+    },
+    {
+      "name": "03. Issue Local Viewer JWT (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Access token and decoded structure returned', () => {",
+              "  pm.expect(json.accessToken).to.be.a('string');",
+              "  pm.expect(json.decoded.header.alg).to.eql('HS256');",
+              "  pm.expect(json.decoded.payload.permissions).to.include('read:nodes');",
+              "});",
+              "pm.collectionVariables.set('localViewerToken', json.accessToken);",
+              "const parts = json.accessToken.split('.');",
+              "const tampered = parts[0] + '.' + parts[1].slice(0, -1) + (parts[1].endsWith('A') ? 'B' : 'A') + '.' + parts[2];",
+              "pm.collectionVariables.set('tamperedLocalToken', tampered);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"viewer\", \"email\": \"viewer.local@tokens-app.local\"}"
+        },
+        "url": "{{baseUrl}}/auth/jwt/issue"
+      }
+    },
+    {
+      "name": "04. Decode Local JWT Header, Payload & Signature (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Decoded JWT contains header, payload, and signature', () => {",
+              "  pm.expect(json.decoded).to.have.property('header');",
+              "  pm.expect(json.decoded).to.have.property('payload');",
+              "  pm.expect(json.decoded).to.have.property('signature');",
+              "  pm.expect(json.decoded.payload).to.have.all.keys('email', 'name', 'role', 'permissions', 'scope', 'provider', 'iat', 'exp', 'aud', 'iss', 'sub', 'jti');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\": \"{{localViewerToken}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/jwt/decode"
+      }
+    },
+    {
+      "name": "05. Verify Local JWT Signature & Standard Claims (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('JWT signature and iss/aud/sub/iat/exp claims verified', () => {",
+              "  pm.expect(json.valid).to.eql(true);",
+              "  pm.expect(json.payload.iss).to.eql('https://tokens-app.local');",
+              "  pm.expect(json.payload.aud).to.eql('https://api.tokens-app.local/v1');",
+              "  pm.expect(json.payload.sub).to.be.a('string').and.not.empty;",
+              "  pm.expect(json.payload.iat).to.be.a('number');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\": \"{{localViewerToken}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/jwt/verify"
+      }
+    },
+    {
+      "name": "06. Valid Local Viewer Token on Protected /api/nodes (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Valid token granted access with 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Cluster nodes returned', () => pm.expect(json.nodes).to.be.an('array').with.length.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{localViewerToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/nodes"
+      }
+    },
+    {
+      "name": "07. Authenticated Viewer Without Admin Permissions on /api/admin/audit-logs (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Insufficient permissions rejected with 403 Forbidden', () => pm.response.to.have.status(403));",
+              "const json = pm.response.json();",
+              "pm.test('Error specifies forbidden_insufficient_permissions', () => pm.expect(json.error).to.eql('forbidden_insufficient_permissions'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{localViewerToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/admin/audit-logs"
+      }
+    },
+    {
+      "name": "08. Tampered Local JWT Rejected by /auth/jwt/verify (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tampered JWT rejected with 401', () => pm.response.to.have.status(401));",
+              "const json = pm.response.json();",
+              "pm.test('Validation marked invalid', () => pm.expect(json.valid).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\": \"{{tamperedLocalToken}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/jwt/verify"
+      }
+    },
+    {
+      "name": "09. Tampered Local JWT Rejected on Protected /api/nodes (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tampered token rejected on protected API with 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tamperedLocalToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/nodes"
+      }
+    },
+    {
+      "name": "10. Issue Intentionally Expired Local JWT (-5s)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expired token generated for test scenario', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('expiredLocalToken', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"viewer\", \"expiresIn\": -5}"
+        },
+        "url": "{{baseUrl}}/auth/jwt/issue"
+      }
+    },
+    {
+      "name": "11. Expired Token Rejected on Protected /api/nodes (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expired token rejected with 401', () => pm.response.to.have.status(401));",
+              "const json = pm.response.json();",
+              "pm.test('Error code is token_expired', () => pm.expect(json.error).to.eql('token_expired'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{expiredLocalToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/nodes"
+      }
+    },
+    {
+      "name": "12. Issue Local Admin JWT & Access Admin Protected API (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Admin JWT issued with 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('localAdminToken', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"admin\"}"
+        },
+        "url": "{{baseUrl}}/auth/jwt/issue"
+      }
+    },
+    {
+      "name": "13. Valid Local Admin Token on /api/admin/audit-logs (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Admin access granted with 200', () => pm.response.to.have.status(200));",
+              "pm.test('Audit events list returned', () => pm.expect(pm.response.json().events).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{localAdminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/admin/audit-logs"
+      }
+    },
+    {
+      "name": "14. Acquire Auth0 Admin RS256 Access Token (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Auth0 Admin token acquired with 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Token signed with RS256 and carries RBAC permissions', () => {",
+              "  pm.expect(json.decodedAccessToken.header.alg).to.eql('RS256');",
+              "  pm.expect(json.decodedAccessToken.payload.permissions).to.include('read:audit');",
+              "});",
+              "pm.collectionVariables.set('auth0AdminToken', json.accessToken);",
+              "const parts = json.accessToken.split('.');",
+              "pm.collectionVariables.set('tamperedAuth0Token', parts[0] + '.' + parts[1] + '.' + parts[2].slice(0, -2) + 'XX');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"admin\"}"
+        },
+        "url": "{{baseUrl}}/auth/auth0/token"
+      }
+    },
+    {
+      "name": "15. Auth0 Admin RS256 Token Validated via JWKS on /api/auth0/nodes (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Auth0 JWKS validation succeeded with 200', () => pm.response.to.have.status(200));",
+              "pm.test('Cluster nodes returned via JWKS route', () => pm.expect(pm.response.json().nodes).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{auth0AdminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/auth0/nodes"
+      }
+    },
+    {
+      "name": "16. Auth0 Admin RS256 Token on /api/auth0/admin/audit-logs (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Auth0 Admin granted audit log access with 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{auth0AdminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/auth0/admin/audit-logs"
+      }
+    },
+    {
+      "name": "17. Tampered Auth0 RS256 Token Rejected by JWKS Verifier (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tampered Auth0 RS256 token rejected with 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tamperedAuth0Token}}" }
+        ],
+        "url": "{{baseUrl}}/api/auth0/nodes"
+      }
+    },
+    {
+      "name": "18. Acquire Auth0 Viewer RS256 Access Token (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Auth0 Viewer token acquired with 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('auth0ViewerToken', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"viewer\"}"
+        },
+        "url": "{{baseUrl}}/auth/auth0/token"
+      }
+    },
+    {
+      "name": "19. Auth0 Viewer Blocked from /api/auth0/admin/audit-logs (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Auth0 Viewer lacking read:audit rejected with 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{auth0ViewerToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/auth0/admin/audit-logs"
+      }
+    },
+    {
+      "name": "20. Logout & Revoke Active Token (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Logout succeeded with 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Token revoked and session destroyed', () => {",
+              "  pm.expect(json.loggedOut).to.eql(true);",
+              "  pm.expect(json.tokenRevoked).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{localViewerToken}}" }
+        ],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "21. Post-Logout Access Attempt with Revoked Token Rejected (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Post-logout request rejected with 401', () => pm.response.to.have.status(401));",
+              "const json = pm.response.json();",
+              "pm.test('Error code confirms token_revoked', () => pm.expect(json.error).to.eql('token_revoked'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{localViewerToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/nodes"
+      }
+    }
+  ]
+}
