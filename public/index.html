@@ -3,12 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Distributed Tokens App — Authentication &amp; Cluster Console</title>
+  <title>Distributed Tokens App — OAuth 2.0, OIDC, JWT &amp; Auth0 Security Console</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <main>
-    <h1>Distributed Tokens App</h1>
-    <p>Phase 1 scaffolding initialized. Authentication providers and interactive console will be enabled in Phase 2.</p>
-  </main>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Distributed Tokens App</h1>
+        <p>Token-Based Authentication &amp; Server-Side RBAC Console (Google OIDC, GitHub OAuth, Local JWT &amp; Auth0 JWKS)</p>
+      </div>
+      <div>
+        <span id="clusterHealthBadge" class="badge badge-info">Checking cluster...</span>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="banner"></div>
+
+    <div class="grid">
+      <!-- Identity Providers & Session Card -->
+      <section class="card" id="identitySection">
+        <h2>
+          <span>Identity Providers &amp; Session</span>
+          <span id="sessionStateBadge" class="badge badge-warn">Not Authenticated</span>
+        </h2>
+        <p class="desc">Authenticate via OAuth 2.0 / OpenID Connect providers or Auth0 RBAC accounts.</p>
+
+        <div class="btn-group">
+          <a id="btnGoogleLogin" class="btn btn-google" href="/auth/google">Sign in with Google</a>
+          <a id="btnGithubLogin" class="btn btn-github" href="/auth/github">Sign in with GitHub</a>
+          <a id="btnAuth0Login" class="btn btn-auth0" href="/auth/auth0">Sign in with Auth0</a>
+        </div>
+
+        <div class="btn-group">
+          <button id="btnAuth0AdminToken" class="btn-auth0" type="button">Auth0 Admin Token (RS256)</button>
+          <button id="btnAuth0ViewerToken" class="btn-secondary" type="button">Auth0 Viewer Token (RS256)</button>
+          <button id="btnLogout" class="btn-danger" type="button">Logout &amp; Revoke</button>
+        </div>
+
+        <div id="profileContainer">
+          <p class="desc">No active session. Click a provider above to sign in.</p>
+        </div>
+      </section>
+
+      <!-- Local JWT Lab & Inspector -->
+      <section class="card" id="jwtLabSection">
+        <h2>
+          <span>JWT Inspector &amp; Security Lab</span>
+          <span id="activeTokenBadge" class="badge badge-info">No Active Token</span>
+        </h2>
+        <p class="desc">Generate local HS256 JWTs, decode Header/Payload/Signature, and validate claims.</p>
+
+        <div class="btn-group">
+          <button id="btnIssueViewerJwt" class="btn-secondary" type="button">Issue Local Viewer JWT</button>
+          <button id="btnIssueAdminJwt" class="btn-success" type="button">Issue Local Admin JWT</button>
+          <button id="btnVerifyJwt" type="button">Verify Active JWT</button>
+        </div>
+
+        <div class="status-bar">
+          <span>Decoded Token Structure (Raw signature masked)</span>
+          <span id="tokenIssuerLabel">Issuer: —</span>
+        </div>
+        <pre id="jwtInspectorOutput" class="output">No token loaded yet.</pre>
+      </section>
+    </div>
+
+    <!-- Protected Backend API Console -->
+    <section class="card" id="apiConsoleSection">
+      <h2>
+        <span>Protected Backend API Console (Server-Side Authorization)</span>
+        <span id="apiHttpStatusBadge" class="badge badge-info">HTTP —</span>
+      </h2>
+      <p class="desc">Execute live requests against protected backend endpoints enforcing Bearer token validation and RBAC scopes.</p>
+
+      <div class="btn-group">
+        <button id="btnCallNodes" class="btn-success" type="button">GET /api/nodes (read:nodes)</button>
+        <button id="btnCallAudit" type="button">GET /api/admin/audit-logs (read:audit)</button>
+        <button id="btnCallSync" class="btn-secondary" type="button">POST /api/admin/nodes/sync (write:nodes)</button>
+        <button id="btnCallAuth0Nodes" class="btn-auth0" type="button">GET /api/auth0/nodes (JWKS)</button>
+        <button id="btnCallNoAuth" class="btn-danger" type="button">Test No Token (401)</button>
+        <button id="btnCallTampered" class="btn-danger" type="button">Test Tampered Token (401)</button>
+      </div>
+
+      <div class="status-bar">
+        <span id="apiEndpointLabel">Endpoint: —</span>
+        <span id="apiTimestampLabel">—</span>
+      </div>
+      <pre id="apiResponseOutput" class="output">Select an API action above to inspect the server response.</pre>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
 </body>
 </html>
