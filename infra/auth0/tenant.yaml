@@ -40,7 +40,7 @@ clients:
 
 resourceServers:
   - name: Distributed Nodes Protected API
-    identifier: '##AUTH0_AUDIENCE##'
+    identifier: '##API_AUDIENCE##'
     signing_alg: RS256
     allow_offline_access: true
     skip_consent_for_verifiable_first_party_clients: true
@@ -61,13 +61,13 @@ roles:
     description: Read-only operator allowed to inspect distributed cluster nodes
     permissions:
       - permission_name: read:nodes
-        resource_server_identifier: '##AUTH0_AUDIENCE##'
+        resource_server_identifier: '##API_AUDIENCE##'
   - name: Cluster Admin
     description: Privileged administrator allowed to manage nodes and inspect audit logs
     permissions:
       - permission_name: read:nodes
-        resource_server_identifier: '##AUTH0_AUDIENCE##'
+        resource_server_identifier: '##API_AUDIENCE##'
       - permission_name: write:nodes
-        resource_server_identifier: '##AUTH0_AUDIENCE##'
+        resource_server_identifier: '##API_AUDIENCE##'
       - permission_name: read:audit
-        resource_server_identifier: '##AUTH0_AUDIENCE##'
+        resource_server_identifier: '##API_AUDIENCE##'

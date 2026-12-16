@@ -133,17 +133,26 @@ async function main() {
   const connections = await mgmtRequest(token, `/connections?name=${encodeURIComponent(DB_CONNECTION_NAME)}`);
   const dbConn = connections[0];
   if (dbConn) {
-    const enabledClients = Array.isArray(dbConn.enabled_clients) ? dbConn.enabled_clients : [];
-    if (!enabledClients.includes(webApp.client_id)) {
-      await mgmtRequest(token, `/connections/${dbConn.id}`, {
+    try {
+      await mgmtRequest(token, `/connections/${dbConn.id}/clients`, {
         method: 'PATCH',
-        body: JSON.stringify({
-          enabled_clients: [...enabledClients, webApp.client_id],
-        }),
+        body: JSON.stringify([{ client_id: webApp.client_id, status: true }]),
       });
       console.log(`[auth0-provision] Enabled "${DB_CONNECTION_NAME}" connection for "${APP_NAME}".`);
-    } else {
-      console.log(`[auth0-provision] Verified "${DB_CONNECTION_NAME}" connection is already enabled for "${APP_NAME}".`);
+    } catch (connErr) {
+      // Fallback for older tenants that still use enabled_clients on PATCH /connections/{id}
+      const enabledClients = Array.isArray(dbConn.enabled_clients) ? dbConn.enabled_clients : [];
+      if (!enabledClients.includes(webApp.client_id)) {
+        try {
+          await mgmtRequest(token, `/connections/${dbConn.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ enabled_clients: [...enabledClients, webApp.client_id] }),
+          });
+          console.log(`[auth0-provision] Enabled "${DB_CONNECTION_NAME}" connection (legacy API) for "${APP_NAME}".`);
+        } catch {
+          console.warn(`[auth0-provision] Notice: Could not explicitly patch connection clients (${connErr.message}); continuing.`);
+        }
+      }
     }
   } else {
     console.warn(`[auth0-provision] Warning: Database connection "${DB_CONNECTION_NAME}" not found.`);

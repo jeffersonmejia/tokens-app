@@ -60,14 +60,16 @@ const cfg = {
   AUTH0_CLIENT_SECRET: process.env.AUTH0_DEPLOY_CLIENT_SECRET,
   AUTH0_ALLOW_DELETE: false,
   AUTH0_KEYWORD_REPLACE_MAPPINGS: {
-    AUTH0_AUDIENCE: process.env.AUTH0_AUDIENCE
+    API_AUDIENCE: process.env.AUTH0_AUDIENCE
   }
 };
 fs.writeFileSync(process.argv[1], JSON.stringify(cfg, null, 2), 'utf8');
 " "${TMP_CONFIG}"
 
 echo "[auth0-deploy] Importing declarative tenant configuration from infra/auth0/tenant.yaml..."
-node "${REPO_ROOT}/node_modules/auth0-deploy-cli/lib/index.js" import \
+# Unset AUTH0_AUDIENCE for a0deploy so it targets the Auth0 Management API (/api/v2/)
+# instead of our custom Resource Server identifier.
+env -u AUTH0_AUDIENCE node "${REPO_ROOT}/node_modules/auth0-deploy-cli/lib/index.js" import \
   --config_file "${TMP_CONFIG}" \
   --input_file "${TENANT_YAML}"
 
