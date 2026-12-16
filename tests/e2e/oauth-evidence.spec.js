@@ -34,15 +34,34 @@ async function captureAuth0ConfigSummary(page) {
     <head>
       <meta charset="UTF-8" />
       <style>
-        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #f1f5f9; padding: 32px; }
-        .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; max-width: 1080px; margin: 0 auto; }
-        h1 { font-size: 1.5rem; margin: 0 0 8px; color: #38bdf8; }
-        p.sub { color: #94a3b8; margin: 0 0 20px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-        th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #334155; font-size: 0.92rem; }
-        th { color: #94a3b8; width: 260px; }
-        code { background: #0b1222; padding: 3px 7px; border-radius: 5px; color: #34d399; font-family: Consolas, monospace; }
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(16,185,129,0.2); color: #34d399; font-weight: 600; font-size: 0.82rem; }
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+          background:
+            radial-gradient(circle at 12% 14%, rgba(125, 211, 252, 0.55) 0%, transparent 45%),
+            radial-gradient(circle at 86% 18%, rgba(196, 181, 253, 0.48) 0%, transparent 46%),
+            radial-gradient(circle at 75% 84%, rgba(167, 243, 208, 0.45) 0%, transparent 48%),
+            linear-gradient(155deg, #f7faff 0%, #eaf1fb 52%, #f4f7fc 100%);
+          color: #0f172a;
+          padding: 36px;
+          min-height: 100vh;
+        }
+        .card {
+          background: rgba(255, 255, 255, 0.68);
+          backdrop-filter: blur(28px) saturate(190%);
+          border: 1px solid rgba(255, 255, 255, 0.85);
+          border-radius: 28px;
+          padding: 28px;
+          max-width: 1080px;
+          margin: 0 auto;
+          box-shadow: 0 20px 48px -18px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        }
+        h1 { font-size: 1.5rem; margin: 0 0 8px; color: #0f172a; letter-spacing: -0.02em; }
+        p.sub { color: #475569; margin: 0 0 20px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid rgba(15, 23, 42, 0.08); font-size: 0.92rem; }
+        th { color: #475569; width: 260px; font-weight: 600; }
+        code { background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(15, 23, 42, 0.08); padding: 3px 8px; border-radius: 8px; color: #0369a1; font-family: 'SF Mono', Consolas, monospace; font-size: 0.86rem; }
+        .badge { display: inline-block; padding: 4px 11px; border-radius: 999px; background: rgba(220, 252, 231, 0.9); color: #15803d; font-weight: 600; font-size: 0.78rem; border: 1px solid rgba(255,255,255,0.9); }
       </style>
     </head>
     <body>
